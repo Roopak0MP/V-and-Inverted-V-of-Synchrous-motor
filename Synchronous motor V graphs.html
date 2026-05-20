@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EasyPlot — Graph Plotter for Students & Labs</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#2563EB;--blue-l:#EFF6FF;--blue-m:#BFDBFE;
+  --green:#059669;--orange:#EA580C;--purple:#7C3AED;
+  --rose:#E11D48;--teal:#0D9488;--amber:#D97706;
+  --bg:#F0F4FF;--surf:#fff;--surf2:#F8FAFF;
+  --border:rgba(37,99,235,.13);--border2:rgba(37,99,235,.22);
+  --txt:#0F1729;--txt2:#4B5A7A;--txt3:#8A97B8;
+  --r:12px;--rl:18px;
+  --sh:0 2px 16px rgba(37,99,235,.08),0 1px 3px rgba(0,0,0,.06);
+  --shm:0 4px 32px rgba(37,99,235,.12),0 2px 8px rgba(0,0,0,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
+
+/* ── STARTUP DIALOG ── */
+#startup-overlay{
+  position:fixed;inset:0;z-index:1000;
+  background:rgba(15,23,41,.6);
+  backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;
+}
+#startup-dialog{
+  background:#fff;border-radius:24px;width:100%;max-width:600px;
+  box-shadow:0 24px 64px rgba(0,0,0,.18);overflow:hidden;
+  animation:dlgIn .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes dlgIn{from{opacity:0;transform:scale(.92) translateY(16px)}to{opacity:1;transform:none}}
+.dlg-header{
+  padding:24px 28px 20px;
+  background:linear-gradient(135deg,#EFF6FF,#F5F0FF);
+  border-bottom:1px solid var(--border);
+}
+.dlg-header h2{font-family:'Fraunces',serif;font-size:22px;font-weight:500;color:var(--txt);margin-bottom:4px}
+.dlg-header p{font-size:13px;color:var(--txt2)}
+.dlg-body{padding:24px 28px}
+.dlg-section{margin-bottom:20px}
+.dlg-section-title{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--txt3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.dlg-section-title span{display:inline-block;width:16px;height:16px;border-radius:50%;
+  font-size:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.dlg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg-field label{font-size:11px;font-weight:500;color:var(--txt2);display:block;margin-bottom:3px}
+.dlg-field input{width:100%;padding:8px 10px;font-size:13px;font-family:'DM Sans',sans-serif;
+  color:var(--txt);background:var(--surf2);border:1px solid var(--border2);
+  border-radius:9px;outline:none;transition:border-color .15s,box-shadow .15s}
+.dlg-field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);background:#fff}
+.dlg-axis-row{display:grid;grid-template-columns:1fr 80px 80px;gap:8px;align-items:end;margin-bottom:8px}
+.dlg-axis-row.four-col{grid-template-columns:1fr 80px 80px 80px}
+.dlg-axis-row label{font-size:11px;font-weight:500;color:var(--txt2);display:block;margin-bottom:3px}
+.dlg-axis-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  padding:3px 9px;border-radius:20px;margin-bottom:6px;width:fit-content}
+.badge-x{background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA}
+.badge-y{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE}
+.badge-y2{background:#F5F0FF;color:#6D28D9;border:1px solid #DDD6FE}
+.badge-x2{background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+.dlg-toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.toggle-pill{position:relative;width:40px;height:22px;cursor:pointer}
+.toggle-pill input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:#CBD5E1;border-radius:11px;transition:.2s}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;
+  background:#fff;border-radius:50%;transition:.2s}
+.toggle-pill input:checked+.toggle-slider{background:var(--purple)}
+.toggle-pill input:checked+.toggle-slider::before{transform:translateX(18px)}
+.toggle-label{font-size:13px;font-weight:500;color:var(--txt2)}
+.toggle-sub{font-size:11px;color:var(--txt3);margin-left:auto}
+.dlg-footer{padding:16px 28px 22px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border)}
+.dlg-btn{padding:10px 24px;border-radius:10px;font-size:13px;font-weight:600;
+  cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .15s}
+.dlg-btn.primary{background:var(--blue);color:#fff}
+.dlg-btn.primary:hover{background:#1d4ed8;transform:translateY(-1px)}
+.dlg-btn.secondary{background:var(--surf2);color:var(--txt2);border:1px solid var(--border2)}
+.dlg-btn.secondary:hover{background:var(--blue-l);color:var(--blue)}
+
+/* ── TOPBAR ── */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:100;height:52px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 18px}
+.logo{display:flex;align-items:center;gap:9px;font-family:'Fraunces',serif;
+  font-size:20px;font-weight:500;color:var(--txt);letter-spacing:-.02em}
+.logo-icon{width:30px;height:30px;border-radius:8px;background:var(--blue);
+  display:flex;align-items:center;justify-content:center}
+.logo-tag{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--txt3);background:var(--blue-l);padding:2px 7px;border-radius:20px;border:1px solid var(--blue-m)}
+.spacer{flex:1}
+#axis-info-bar{font-size:11px;color:var(--txt3);display:flex;align-items:center;gap:10px}
+.axis-badge-sm{font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px}
+.tb-btn2{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;
+  color:#fff;background:var(--blue);border:none;border-radius:8px;padding:6px 12px;cursor:pointer}
+.tb-btn2:hover{background:#1d4ed8}
+.tb-btn-outline{font-size:11px;font-weight:500;color:var(--txt2);
+  background:var(--surf2);border:1px solid var(--border2);border-radius:7px;
+  padding:5px 10px;cursor:pointer;transition:all .15s}
+.tb-btn-outline:hover{background:var(--blue-l);color:var(--blue)}
+
+/* ── LAYOUT ── */
+#layout{display:flex;margin-top:52px;height:calc(100vh - 52px)}
+#sidebar{width:316px;min-width:316px;background:var(--surf);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#sidebar-scroll{flex:1;overflow-y:auto;padding:12px 12px 20px}
+#sidebar-scroll::-webkit-scrollbar{width:4px}
+#sidebar-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.sec-lbl{font-size:9.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--txt3);padding:0 2px;margin-bottom:8px;margin-top:4px}
+
+/* setup card */
+.setup-card{background:var(--surf2);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.flbl{font-size:11px;font-weight:500;color:var(--txt2);display:block;margin-bottom:3px}
+.finp{width:100%;padding:6px 9px;font-size:12px;font-family:'DM Sans',sans-serif;
+  color:var(--txt);background:var(--surf);border:1px solid var(--border2);
+  border-radius:8px;outline:none;transition:border-color .15s,box-shadow .15s;margin-bottom:7px}
+.finp:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.f2col{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.f2col .finp{margin-bottom:0}
+.fgrp{margin-bottom:7px}
+.tip-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--txt3);
+  background:var(--surf2);border:1px solid var(--border);border-radius:20px;padding:2px 8px;margin-top:4px}
+
+/* axis config mini panel */
+.axis-mini-panel{background:linear-gradient(135deg,#EFF6FF,#F5F0FF);
+  border:1px solid #C7D2FE;border-radius:10px;padding:9px 11px;margin-bottom:10px}
+.axis-mini-row{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:end;margin-bottom:6px}
+.axis-mini-row:last-child{margin-bottom:0}
+.axis-mini-badge{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:20px;white-space:nowrap;align-self:end;margin-bottom:7px}
+.ax-inp{width:100%;padding:4px 7px;font-size:11px;font-family:'DM Mono',monospace;
+  color:var(--txt);background:#fff;border:1px solid var(--border2);border-radius:6px;outline:none}
+.ax-inp:focus{border-color:var(--blue)}
+.ax-lbl{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);display:block;margin-bottom:2px}
+
+/* dataset cards */
+.ds-card{background:var(--surf);border:1.5px solid var(--border);border-radius:var(--r);
+  margin-bottom:8px;overflow:hidden;animation:fadeIn .2s ease}
+.ds-card:hover{box-shadow:var(--sh)}
+.ds-hdr{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.ds-dot{width:13px;height:13px;border-radius:50%;border:2px solid rgba(0,0,0,.12);
+  cursor:pointer;flex-shrink:0;transition:transform .15s}
+.ds-dot:hover{transform:scale(1.2)}
+.ds-name{flex:1;font-size:12px;font-weight:500;font-family:'DM Sans',sans-serif;
+  color:var(--txt);background:transparent;border:none;outline:none}
+.ds-axis-sel{font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;
+  border:none;cursor:pointer;font-family:'DM Sans',sans-serif;outline:none}
+.ds-vis{font-size:12px;background:none;border:none;cursor:pointer;padding:2px;color:var(--txt3)}
+.ds-del{font-size:11px;background:none;border:none;cursor:pointer;color:var(--txt3);padding:2px}
+.ds-del:hover{color:var(--rose)}
+.ds-body{padding:7px 10px 4px}
+.pt-thead{display:grid;grid-template-columns:1fr 1fr 20px;gap:4px;padding:0 2px 3px;
+  font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--txt3)}
+.pt-row-el{display:grid;grid-template-columns:1fr 1fr 20px;gap:4px;align-items:center;margin-bottom:3px}
+.pt-inp{width:100%;padding:4px 7px;font-size:12px;font-family:'DM Mono',monospace;
+  color:var(--txt);background:var(--surf2);border:1px solid var(--border);
+  border-radius:6px;outline:none;transition:border-color .15s}
+.pt-inp:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(37,99,235,.09);background:#fff}
+.pt-inp.sp-selected-inp{border-color:#7C3AED;background:#FAF5FF}
+.pt-del-btn{display:flex;align-items:center;justify-content:center;width:20px;height:20px;
+  background:transparent;border:none;border-radius:4px;cursor:pointer;color:var(--txt3);font-size:13px}
+.pt-del-btn:hover{background:#FFF0F0;color:var(--rose)}
+.add-pt-btn{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:500;
+  color:var(--blue);background:transparent;border:none;cursor:pointer;
+  padding:4px 2px 8px;font-family:'DM Sans',sans-serif}
+#add-ds-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;
+  padding:10px;background:linear-gradient(135deg,rgba(37,99,235,.06),rgba(5,150,105,.06));
+  border:1.5px dashed rgba(37,99,235,.28);border-radius:var(--r);
+  font-size:13px;font-weight:500;color:var(--blue);cursor:pointer;transition:all .18s;
+  font-family:'DM Sans',sans-serif;margin-top:4px}
+#add-ds-btn:hover{background:rgba(37,99,235,.1);border-color:var(--blue);transform:translateY(-1px)}
+
+/* ── CANVAS AREA ── */
+#canvas-area{flex:1;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#gtoolbar{display:flex;align-items:center;gap:6px;padding:8px 14px;
+  background:var(--surf);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+#graph-title-show{font-family:'Fraunces',serif;font-size:15px;font-weight:500;color:var(--txt);flex:1;min-width:80px}
+.gt-btn{display:flex;align-items:center;gap:5px;padding:6px 11px;font-size:11px;font-weight:500;
+  background:var(--surf2);border:1px solid var(--border2);border-radius:8px;
+  cursor:pointer;color:var(--txt2);font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.gt-btn:hover{background:var(--blue-l);border-color:var(--blue-m);color:var(--blue)}
+.gt-btn.danger:hover{background:#FFF0F2;border-color:#FCA5A5;color:var(--rose)}
+
+/* self-plot button */
+#sp-btn{display:flex;align-items:center;gap:6px;padding:6px 14px;
+  font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;
+  background:linear-gradient(135deg,#7C3AED,#6D28D9);
+  color:#fff;border:none;border-radius:8px;cursor:pointer;
+  box-shadow:0 2px 10px rgba(124,58,237,.35);transition:all .2s;white-space:nowrap}
+#sp-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(124,58,237,.45)}
+#sp-btn.active{background:linear-gradient(135deg,#047857,#059669);box-shadow:0 2px 10px rgba(5,150,105,.4)}
+
+/* self-plot banner */
+#sp-banner{display:none;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(124,58,237,.07),rgba(109,40,217,.03));
+  border-bottom:1.5px solid rgba(124,58,237,.18);
+  padding:8px 16px;align-items:flex-start;gap:12px}
+#sp-banner.on{display:flex}
+.sp-instructions{flex:1}
+.sp-inst-title{font-size:12px;font-weight:600;color:#4C1D95;margin-bottom:2px}
+.sp-steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.sp-step{font-size:10.5px;color:#6D28D9;display:flex;align-items:center;gap:4px}
+.sp-step-num{width:16px;height:16px;border-radius:50%;background:#7C3AED;color:#fff;
+  font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sp-actions{display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+.sp-act{font-size:11px;font-weight:500;padding:5px 11px;border-radius:7px;
+  cursor:pointer;border:1px solid;font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.sp-act.outline{background:transparent;border-color:rgba(124,58,237,.3);color:#7C3AED}
+.sp-act.outline:hover{background:rgba(124,58,237,.08)}
+.sp-act.green{background:#059669;border-color:#059669;color:#fff}
+.sp-act.green:hover{background:#047857}
+.sp-act.exit{background:transparent;border-color:rgba(100,116,139,.3);color:var(--txt3)}
+.sp-act.exit:hover{background:#f1f5f9;color:var(--txt2)}
+.sp-line-sel{font-size:11px;border:1px solid rgba(124,58,237,.25);
+  border-radius:6px;padding:4px 7px;color:#5B21B6;background:#fff;
+  outline:none;font-family:'DM Sans',sans-serif;cursor:pointer}
+
+/* graph wrap */
+#graph-wrap{flex:1;position:relative;overflow:hidden;padding:16px}
+#gcw{width:100%;height:100%;background:#fff;border-radius:var(--rl);
+  box-shadow:var(--shm);border:1px solid var(--border);overflow:hidden;position:relative}
+#gcw.sp-mode{outline:3px solid rgba(124,58,237,.2);outline-offset:-3px}
+#gsvg{width:100%;height:100%;display:block}
+
+/* sp progress */
+#sp-prog{position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,#7C3AED,#059669);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .35s ease;border-radius:0 3px 3px 0;display:none;z-index:10}
+#sp-prog.on{display:block}
+#sp-badge{position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  background:rgba(124,58,237,.9);color:#fff;font-size:11px;font-weight:600;
+  padding:4px 14px;border-radius:20px;font-family:'DM Sans',sans-serif;
+  display:none;z-index:15;white-space:nowrap;box-shadow:0 2px 8px rgba(124,58,237,.3)}
+#sp-badge.on{display:block}
+
+/* legend */
+#legend-box{position:absolute;bottom:14px;left:14px;background:rgba(255,255,255,.95);
+  border:1px solid var(--border2);border-radius:10px;padding:8px 12px;font-size:11px;
+  display:none;backdrop-filter:blur(8px);box-shadow:var(--sh)}
+.leg-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.leg-row:last-child{margin-bottom:0}
+.leg-line{width:20px;height:3px;border-radius:2px;flex-shrink:0}
+.leg-name{color:var(--txt2);font-weight:500}
+.leg-axis{font-size:9px;color:var(--txt3);font-weight:600;
+  background:var(--surf2);padding:1px 5px;border-radius:4px;margin-left:2px}
+
+/* tooltip */
+#tooltip{position:absolute;background:var(--txt);color:#fff;padding:5px 10px;
+  border-radius:8px;font-size:11px;font-family:'DM Mono',monospace;pointer-events:none;
+  opacity:0;transition:opacity .1s;z-index:20;white-space:nowrap}
+
+/* dual-axis indicator */
+#y2-label-box{position:absolute;top:10px;right:10px;
+  background:rgba(109,40,217,.08);border:1px solid rgba(109,40,217,.2);
+  border-radius:8px;padding:4px 10px;font-size:10px;color:#6D28D9;font-weight:600;display:none}
+
+#coords{position:absolute;bottom:8px;right:12px;font-family:'DM Mono',monospace;
+  font-size:10px;color:var(--txt3);background:rgba(255,255,255,.85);
+  padding:3px 8px;border-radius:6px;border:1px solid var(--border)}
+#welcome{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;z-index:5;flex-direction:column;gap:8px;opacity:1;transition:opacity .4s}
+#welcome.gone{opacity:0}
+.w-icon{font-size:36px}
+.w-title{font-family:'Fraunces',serif;font-size:20px;font-weight:300;color:var(--txt2)}
+.w-sub{font-size:13px;color:var(--txt3)}
+
+/* color picker */
+#cpop{position:fixed;z-index:200;background:#fff;border:1px solid var(--border2);
+  border-radius:12px;padding:10px;box-shadow:var(--shm);display:none;flex-wrap:wrap;width:132px;gap:6px}
+.cswatch{width:24px;height:24px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:transform .12s}
+.cswatch:hover{transform:scale(1.15);border-color:rgba(0,0,0,.2)}
+
+/* footer */
+#footer{position:fixed;bottom:0;left:316px;right:0;height:28px;
+  background:rgba(255,255,255,.8);border-top:1px solid var(--border);
+  display:flex;align-items:center;padding:0 14px;gap:16px;font-size:10px;
+  color:var(--txt3);backdrop-filter:blur(8px);z-index:50}
+#sp-foot{color:#7C3AED;font-weight:500;display:none}
+#sp-foot.on{display:flex;align-items:center;gap:4px}
+#fc{margin-left:auto}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes pulse-ring{0%,100%{r:9;opacity:.5}50%{r:12;opacity:.2}}
+.sp-pulse{animation:pulse-ring .9s ease infinite}
+</style>
+</head>
+<body>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║         STARTUP AXIS SETUP DIALOG        ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="startup-overlay">
+  <div id="startup-dialog">
+    <div class="dlg-header">
+      <h2>📐 Set up your graph axes</h2>
+      <p>Configure your axis labels, scale, and units before entering data. You can enable a second Y-axis for dual-scale experiments.</p>
+    </div>
+    <div class="dlg-body">
+
+      <!-- X Axis -->
+      <div class="dlg-section">
+        <div class="dlg-section-title">
+          <span style="background:#C2410C" class="sp-step-num">X</span>
+          X Axis (Horizontal)
+        </div>
+        <div class="dlg-axis-row">
+          <div class="dlg-field">
+            <label>Label <span style="color:var(--txt3)">(e.g. "Armature Current (A)")</span></label>
+            <input id="d-xlabel" type="text" placeholder="e.g. Field Current (A)">
+          </div>
+          <div class="dlg-field">
+            <label>1 cm =</label>
+            <input id="d-xscale" type="number" step="any" placeholder="0.5" value="1">
+          </div>
+          <div class="dlg-field">
+            <label>Unit</label>
+            <input id="d-xunit" type="text" placeholder="Amps">
+          </div>
+        </div>
+        <div class="dlg-axis-row">
+          <div class="dlg-field">
+            <label>Max value on X axis</label>
+            <input id="d-xmax" type="number" step="any" placeholder="10" value="10">
+          </div>
+          <div class="dlg-field">
+            <label>Divisions</label>
+            <input id="d-xdiv" type="number" placeholder="10" value="10">
+          </div>
+          <div></div>
+        </div>
+      </div>
+
+      <!-- Y Axis -->
+      <div class="dlg-section">
+        <div class="dlg-section-title">
+          <span style="background:#1D4ED8" class="sp-step-num">Y</span>
+          Y Axis (Left / Primary)
+        </div>
+        <div class="dlg-axis-row">
+          <div class="dlg-field">
+            <label>Label <span style="color:var(--txt3)">(e.g. "Power Factor")</span></label>
+            <input id="d-ylabel" type="text" placeholder="e.g. Power Factor">
+          </div>
+          <div class="dlg-field">
+            <label>1 cm =</label>
+            <input id="d-yscale" type="number" step="any" placeholder="0.1" value="1">
+          </div>
+          <div class="dlg-field">
+            <label>Unit</label>
+            <input id="d-yunit" type="text" placeholder="p.f.">
+          </div>
+        </div>
+        <div class="dlg-axis-row">
+          <div class="dlg-field">
+            <label>Max value on Y axis</label>
+            <input id="d-ymax" type="number" step="any" placeholder="10" value="10">
+          </div>
+          <div class="dlg-field">
+            <label>Divisions</label>
+            <input id="d-ydiv" type="number" placeholder="10" value="10">
+          </div>
+          <div></div>
+        </div>
+      </div>
+
+      <!-- Y2 Toggle -->
+      <div class="dlg-toggle-row">
+        <label class="toggle-pill">
+          <input type="checkbox" id="d-y2-toggle" onchange="toggleY2Section()">
+          <div class="toggle-slider"></div>
+        </label>
+        <span class="toggle-label">Enable Second Y Axis (Y')</span>
+        <span class="toggle-sub">For dual-scale experiments like Ia + p.f. on the same graph</span>
+      </div>
+
+      <!-- Y2 Axis (hidden by default) -->
+      <div id="y2-section" style="display:none">
+        <div class="dlg-section">
+          <div class="dlg-section-title">
+            <span style="background:#6D28D9" class="sp-step-num">Y'</span>
+            Y' Axis (Right / Secondary)
+          </div>
+          <div class="dlg-axis-row">
+            <div class="dlg-field">
+              <label>Label <span style="color:var(--txt3)">(e.g. "Armature Current")</span></label>
+              <input id="d-y2label" type="text" placeholder="e.g. Armature Current (A)">
+            </div>
+            <div class="dlg-field">
+              <label>1 cm =</label>
+              <input id="d-y2scale" type="number" step="any" placeholder="1" value="1">
+            </div>
+            <div class="dlg-field">
+              <label>Unit</label>
+              <input id="d-y2unit" type="text" placeholder="Amps">
+            </div>
+          </div>
+          <div class="dlg-axis-row">
+            <div class="dlg-field">
+              <label>Max value on Y' axis</label>
+              <input id="d-y2max" type="number" step="any" placeholder="10" value="10">
+            </div>
+            <div class="dlg-field">
+              <label>Divisions</label>
+              <input id="d-y2div" type="number" placeholder="10" value="10">
+            </div>
+            <div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graph Title -->
+      <div class="dlg-section" style="margin-bottom:0">
+        <div class="dlg-section-title"><span style="background:#059669" class="sp-step-num">T</span> Graph Title (optional)</div>
+        <div class="dlg-field"><input id="d-gtitle" type="text" placeholder="e.g. Synchronous Motor V-Curve"></div>
+      </div>
+    </div>
+    <div class="dlg-footer">
+      <button class="dlg-btn secondary" onclick="loadExample()">Load Example (Motor V-Curve)</button>
+      <button class="dlg-btn primary" onclick="startPlotting()">Start Plotting →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║                TOPBAR                    ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<nav id="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 16 16" fill="none" width="16" height="16">
+        <path d="M2 12 L5 7 L8 9 L11 4 L14 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="5" cy="7" r="1.2" fill="#fff"/><circle cx="8" cy="9" r="1.2" fill="#fff"/><circle cx="11" cy="4" r="1.2" fill="#fff"/>
+      </svg>
+    </div>
+    EasyPlot
+  </div>
+  <span class="logo-tag">Graph Plotter</span>
+  <div id="axis-info-bar"></div>
+  <div class="spacer"></div>
+  <button class="tb-btn-outline" onclick="reopenSetup()">⚙ Axis Setup</button>
+  <button class="tb-btn2" onclick="exportSVG()">
+    <svg viewBox="0 0 16 16" fill="none" width="12" height="12"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Export
+  </button>
+</nav>
+
+<!-- ╔══════════════════════════════════════════╗ -->
+<!-- ║                LAYOUT                    ║ -->
+<!-- ╚══════════════════════════════════════════╝ -->
+<div id="layout">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div id="sidebar-scroll">
+
+      <div class="sec-lbl" style="margin-top:4px">Axis Configuration</div>
+      <div class="axis-mini-panel" id="axis-mini-panel">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="sec-lbl">Graph Settings</div>
+      <div class="setup-card">
+        <div class="fgrp">
+          <label class="flbl">Graph Title</label>
+          <input class="finp" id="g-title" placeholder="Title…" oninput="redraw()">
+        </div>
+        <div class="f2col" style="margin-bottom:7px">
+          <div>
+            <label class="flbl">X Max</label>
+            <input class="finp" id="g-xmax" type="number" value="10" oninput="redraw()">
+          </div>
+          <div>
+            <label class="flbl">X Divs</label>
+            <input class="finp" id="g-xdiv" type="number" value="10" min="2" max="20" oninput="redraw()">
+          </div>
+        </div>
+        <div class="f2col" style="margin-bottom:7px">
+          <div>
+            <label class="flbl">Y Max</label>
+            <input class="finp" id="g-ymax" type="number" value="10" oninput="redraw()">
+          </div>
+          <div>
+            <label class="flbl">Y Divs</label>
+            <input class="finp" id="g-ydiv" type="number" value="10" min="2" max="20" oninput="redraw()">
+          </div>
+        </div>
+        <div id="y2-sidebar-row" style="display:none">
+          <div class="f2col">
+            <div>
+              <label class="flbl">Y' Max</label>
+              <input class="finp" id="g-y2max" type="number" value="10" oninput="redraw()">
+            </div>
+            <div>
+              <label class="flbl">Y' Divs</label>
+              <input class="finp" id="g-y2div" type="number" value="10" min="2" max="20" oninput="redraw()">
+            </div>
+          </div>
+        </div>
+        <div class="tip-chip">💡 Adjust max values to fit your data range</div>
+      </div>
+
+      <div class="sec-lbl">Datasets</div>
+      <div id="ds-wrap"></div>
+      <button id="add-ds-btn" onclick="addDataset()">
+        <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Add Another Plot
+      </button>
+    </div>
+  </aside>
+
+  <!-- CANVAS -->
+  <main id="canvas-area">
+    <div id="gtoolbar">
+      <div id="graph-title-show">My Graph</div>
+
+      <button id="sp-btn" onclick="toggleSP()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13">
+          <circle cx="3" cy="13" r="1.8" fill="currentColor"/>
+          <circle cx="8" cy="5" r="1.8" fill="currentColor"/>
+          <circle cx="13" cy="9" r="1.8" fill="currentColor"/>
+          <circle cx="5" cy="2" r="1.8" fill="currentColor"/>
+        </svg>
+        ✦ Self Plot
+      </button>
+
+      <button class="gt-btn" onclick="zoomIn()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M5 7h4M7 5v4M12 12l2 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> Zoom In
+      </button>
+      <button class="gt-btn" onclick="zoomOut()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.4"/><path d="M5 7h4M12 12l2 2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> Zoom Out
+      </button>
+      <button class="gt-btn" onclick="zoomReset()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13"><path d="M2 8a6 6 0 1 1 .5 2.5M2 11V8h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Reset
+      </button>
+      <button class="gt-btn danger" onclick="clearAll()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13"><path d="M3 4h10M6 4V3h4v1M5 4l.5 9h5L11 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Clear
+      </button>
+      <button class="gt-btn" onclick="exportSVG()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13"><path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> Export
+      </button>
+      <button class="gt-btn" onclick="window.print()">
+        <svg viewBox="0 0 16 16" fill="none" width="13" height="13"><rect x="3" y="5" width="10" height="7" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M5 5V3h6v2M5 10h6M5 12h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg> Print
+      </button>
+    </div>
+
+    <!-- SELF-PLOT BANNER -->
+    <div id="sp-banner">
+      <div class="sp-instructions">
+        <div class="sp-inst-title">🎯 Self Plot Mode — click individual points to connect them</div>
+        <div class="sp-steps">
+          <div class="sp-step"><div class="sp-step-num">1</div> Click a point to select it (turns purple)</div>
+          <div class="sp-step"><div class="sp-step-num">2</div> Click another point → a line draws between only those two</div>
+          <div class="sp-step"><div class="sp-step-num">3</div> Unclicked points stay as dots — no line through them</div>
+          <div class="sp-step"><div class="sp-step-num">4</div> Chain: clicked point becomes new anchor automatically</div>
+        </div>
+      </div>
+      <div class="sp-actions">
+        Line: <select id="sp-ltype" class="sp-line-sel" onchange="schedRedraw()">
+          <option value="straight">Straight</option>
+          <option value="smooth">Smooth</option>
+        </select>
+        <button class="sp-act outline" onclick="spUndo()">↩ Undo</button>
+        <button class="sp-act outline" onclick="spClear()">🗑 Clear</button>
+        <button class="sp-act green" onclick="spDone()">✓ Done</button>
+        <button class="sp-act exit" onclick="toggleSP()">✕ Exit</button>
+      </div>
+    </div>
+
+    <div id="graph-wrap">
+      <div id="gcw">
+        <div id="sp-prog"></div>
+        <div id="sp-badge"></div>
+        <svg id="gsvg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="welcome">
+          <div class="w-icon">📈</div>
+          <div class="w-title">Your graph will appear here</div>
+          <div class="w-sub">Enter X and Y values in the sidebar to start</div>
+        </div>
+        <div id="legend-box"></div>
+        <div id="tooltip"></div>
+        <div id="y2-label-box"></div>
+        <div id="coords">x: — · y: —</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="cpop"></div>
+
+<div id="footer">
+  <span>📐 Drag to pan · Scroll to zoom</span>
+  <span id="sp-foot">✦ Self Plot ON — click points to join them · Esc to cancel · Ctrl+Z undo</span>
+  <span id="fc" style="margin-left:auto">0 datasets</span>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════════════════
+const PAL=['#2563EB','#059669','#EA580C','#7C3AED','#E11D48','#0D9488','#D97706','#0284C7','#65A30D','#DB2777'];
+
+let CFG={
+  title:'',
+  xlabel:'X Axis',xscale:1,xunit:'',xmax:10,xdiv:10,
+  ylabel:'Y Axis',yscale:1,yunit:'',ymax:10,ydiv:10,
+  useY2:false,
+  y2label:'Y\' Axis',y2scale:1,y2unit:'',y2max:10,y2div:10,
+};
+
+let datasets=[];
+let zf=1,px=0,py=0;   // zoom factor, pan x/y
+let raf=null;
+
+// self-plot
+let spMode=false;
+let spConns=[];         // [{dsId,fromIdx,toIdx}]
+let spSel=null;         // {dsId,ptIdx}  — anchor waiting for 2nd click
+
+function uid(){return '_'+Math.random().toString(36).slice(2,8)}
+
+// ════════════════════════════════════════════════════════════════
+// DIALOG
+// ════════════════════════════════════════════════════════════════
+function toggleY2Section(){
+  const on=document.getElementById('d-y2-toggle').checked;
+  document.getElementById('y2-section').style.display=on?'block':'none';
+}
+
+function loadExample(){
+  document.getElementById('d-xlabel').value='Field Current (A)';
+  document.getElementById('d-xscale').value='0.5';
+  document.getElementById('d-xunit').value='A';
+  document.getElementById('d-xmax').value='6';
+  document.getElementById('d-xdiv').value='12';
+  document.getElementById('d-ylabel').value='Power Factor';
+  document.getElementById('d-yscale').value='0.1';
+  document.getElementById('d-yunit').value='p.f.';
+  document.getElementById('d-ymax').value='1';
+  document.getElementById('d-ydiv').value='10';
+  document.getElementById('d-y2-toggle').checked=true;
+  toggleY2Section();
+  document.getElementById('d-y2label').value='Armature Current (A)';
+  document.getElementById('d-y2scale').value='1';
+  document.getElementById('d-y2unit').value='A';
+  document.getElementById('d-y2max').value='20';
+  document.getElementById('d-y2div').value='10';
+  document.getElementById('d-gtitle').value='Synchronous Motor V-Curve';
+}
+
+function startPlotting(){
+  const g=id=>document.getElementById(id);
+  CFG.title=g('d-gtitle').value||'My Graph';
+  CFG.xlabel=g('d-xlabel').value||'X Axis';
+  CFG.xscale=parseFloat(g('d-xscale').value)||1;
+  CFG.xunit=g('d-xunit').value||'';
+  CFG.xmax=parseFloat(g('d-xmax').value)||10;
+  CFG.xdiv=parseInt(g('d-xdiv').value)||10;
+  CFG.ylabel=g('d-ylabel').value||'Y Axis';
+  CFG.yscale=parseFloat(g('d-yscale').value)||1;
+  CFG.yunit=g('d-yunit').value||'';
+  CFG.ymax=parseFloat(g('d-ymax').value)||10;
+  CFG.ydiv=parseInt(g('d-ydiv').value)||10;
+  CFG.useY2=g('d-y2-toggle').checked;
+  if(CFG.useY2){
+    CFG.y2label=g('d-y2label').value||"Y' Axis";
+    CFG.y2scale=parseFloat(g('d-y2scale').value)||1;
+    CFG.y2unit=g('d-y2unit').value||'';
+    CFG.y2max=parseFloat(g('d-y2max').value)||10;
+    CFG.y2div=parseInt(g('d-y2div').value)||10;
+  }
+  applyConfig();
+  document.getElementById('startup-overlay').style.display='none';
+
+  // auto-add example datasets if example was loaded
+  if(datasets.length===0){
+    addDataset('Dataset 1',PAL[0],[],false);
+    if(CFG.useY2) addDataset('Dataset 2',PAL[1],[],true);
+  }
+}
+
+function reopenSetup(){
+  // prefill dialog from current CFG
+  const g=id=>document.getElementById(id);
+  g('d-gtitle').value=CFG.title;
+  g('d-xlabel').value=CFG.xlabel; g('d-xscale').value=CFG.xscale; g('d-xunit').value=CFG.xunit;
+  g('d-xmax').value=CFG.xmax; g('d-xdiv').value=CFG.xdiv;
+  g('d-ylabel').value=CFG.ylabel; g('d-yscale').value=CFG.yscale; g('d-yunit').value=CFG.yunit;
+  g('d-ymax').value=CFG.ymax; g('d-ydiv').value=CFG.ydiv;
+  g('d-y2-toggle').checked=CFG.useY2; toggleY2Section();
+  if(CFG.useY2){
+    g('d-y2label').value=CFG.y2label; g('d-y2scale').value=CFG.y2scale; g('d-y2unit').value=CFG.y2unit;
+    g('d-y2max').value=CFG.y2max; g('d-y2div').value=CFG.y2div;
+  }
+  document.getElementById('startup-overlay').style.display='flex';
+}
+
+function applyConfig(){
+  const g=id=>document.getElementById(id);
+  g('g-title').value=CFG.title;
+  g('g-xmax').value=CFG.xmax; g('g-xdiv').value=CFG.xdiv;
+  g('g-ymax').value=CFG.ymax; g('g-ydiv').value=CFG.ydiv;
+  if(CFG.useY2){
+    g('g-y2max').value=CFG.y2max; g('g-y2div').value=CFG.y2div;
+    g('y2-sidebar-row').style.display='';
+    g('y2-label-box').style.display='block';
+    g('y2-label-box').textContent='→ Y\': '+CFG.y2label;
+  } else {
+    g('y2-sidebar-row').style.display='none';
+    g('y2-label-box').style.display='none';
+  }
+  buildAxisMiniPanel();
+  buildAxisInfoBar();
+  redraw();
+}
+
+function buildAxisMiniPanel(){
+  const p=document.getElementById('axis-mini-panel');
+  const scaleStr=(sc,u)=>`1 cm = ${sc} ${u||'units'}`;
+  p.innerHTML=`
+    <div class="axis-mini-row">
+      <span class="axis-mini-badge badge-x">X</span>
+      <div><div class="ax-lbl">Label</div><div style="font-size:11px;color:var(--txt2)">${esc(CFG.xlabel)}</div></div>
+      <div><div class="ax-lbl">Scale</div><div style="font-size:10.5px;color:var(--blue);font-family:'DM Mono',monospace">${scaleStr(CFG.xscale,CFG.xunit)}</div></div>
+    </div>
+    <div class="axis-mini-row">
+      <span class="axis-mini-badge badge-y">Y</span>
+      <div><div class="ax-lbl">Label</div><div style="font-size:11px;color:var(--txt2)">${esc(CFG.ylabel)}</div></div>
+      <div><div class="ax-lbl">Scale</div><div style="font-size:10.5px;color:var(--blue);font-family:'DM Mono',monospace">${scaleStr(CFG.yscale,CFG.yunit)}</div></div>
+    </div>
+    ${CFG.useY2?`<div class="axis-mini-row">
+      <span class="axis-mini-badge badge-y2">Y'</span>
+      <div><div class="ax-lbl">Label</div><div style="font-size:11px;color:var(--txt2)">${esc(CFG.y2label)}</div></div>
+      <div><div class="ax-lbl">Scale</div><div style="font-size:10.5px;color:#7C3AED;font-family:'DM Mono',monospace">${scaleStr(CFG.y2scale,CFG.y2unit)}</div></div>
+    </div>`:''}
+    <div style="text-align:right;margin-top:4px">
+      <button onclick="reopenSetup()" style="font-size:10px;color:var(--blue);background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif">✏ Edit axes</button>
+    </div>`;
+}
+
+function buildAxisInfoBar(){
+  const bar=document.getElementById('axis-info-bar');
+  bar.innerHTML=`
+    <span class="axis-badge-sm badge-x">X: ${esc(CFG.xlabel)} · 1cm=${CFG.xscale}${CFG.xunit?` ${CFG.xunit}`:''}</span>
+    <span class="axis-badge-sm badge-y">Y: ${esc(CFG.ylabel)} · 1cm=${CFG.yscale}${CFG.yunit?` ${CFG.yunit}`:''}</span>
+    ${CFG.useY2?`<span class="axis-badge-sm badge-y2">Y': ${esc(CFG.y2label)} · 1cm=${CFG.y2scale}${CFG.y2unit?` ${CFG.y2unit}`:''}</span>`:''}`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// DATASETS
+// ════════════════════════════════════════════════════════════════
+function addDataset(name,color,pts,onY2){
+  const id=uid();
+  const col=color||PAL[datasets.length%PAL.length];
+  datasets.push({
+    id,name:name||('Plot '+(datasets.length+1)),
+    color:col,
+    points:pts||[{x:'',y:''},{x:'',y:''},{x:'',y:''}],
+    onY2:onY2===true&&CFG.useY2,
+    visible:true,
+    // self-plot selected point indices (for this dataset)
+    spSelectedPts:[]   // list of ptIdx in order they were clicked
+  });
+  renderSidebar();redraw();
+}
+
+function removeDS(id){
+  spConns=spConns.filter(c=>c.dsId!==id);
+  datasets=datasets.filter(d=>d.id!==id);
+  renderSidebar();redraw();
+}
+
+function toggleDSVis(id){
+  const ds=datasets.find(d=>d.id===id);
+  if(ds){ds.visible=!ds.visible;renderSidebar();redraw();}
+}
+
+// ════════════════════════════════════════════════════════════════
+// RENDER SIDEBAR
+// ════════════════════════════════════════════════════════════════
+function renderSidebar(){
+  const wrap=document.getElementById('ds-wrap');
+  wrap.innerHTML='';
+  datasets.forEach((ds,di)=>{
+    const card=document.createElement('div');
+    card.className='ds-card';
+
+    const axOptions=CFG.useY2
+      ?`<option value="y" ${!ds.onY2?'selected':''}>Y axis</option>
+         <option value="y2" ${ds.onY2?'selected':''}>Y' axis</option>`
+      :'';
+    const axSel=CFG.useY2
+      ?`<select class="ds-axis-sel"
+           style="background:${ds.onY2?'#F5F0FF':'#EFF6FF'};color:${ds.onY2?'#6D28D9':'#1D4ED8'}"
+           onchange="datasets[${di}].onY2=this.value==='y2';renderSidebar();redraw()">${axOptions}</select>`
+      :'';
+
+    card.innerHTML=`
+      <div class="ds-hdr">
+        <div class="ds-dot" style="background:${ds.color}" onclick="openCP('${ds.id}',this)"></div>
+        <input class="ds-name" value="${esc(ds.name)}" oninput="datasets[${di}].name=this.value;redraw()">
+        ${axSel}
+        <button class="ds-vis" onclick="toggleDSVis('${ds.id}')" title="${ds.visible?'Hide':'Show'}">${ds.visible?'👁':'🙈'}</button>
+        <button class="ds-del" onclick="removeDS('${ds.id}')" title="Remove">✕</button>
+      </div>
+      <div class="ds-body">
+        <div class="pt-thead">
+          <span>${esc(CFG.xlabel)||'X'}</span>
+          <span>${ds.onY2?esc(CFG.y2label)||"Y'":esc(CFG.ylabel)||'Y'}</span>
+          <span></span>
+        </div>
+        <div id="ptb-${ds.id}"></div>
+        <button class="add-pt-btn" onclick="addPt('${ds.id}')">＋ Add point</button>
+      </div>`;
+    wrap.appendChild(card);
+    renderPts(ds,di);
+  });
+  updateFooter();
+}
+
+function renderPts(ds,di){
+  const body=document.getElementById('ptb-'+ds.id);
+  if(!body)return;
+  if(di===undefined)di=datasets.findIndex(d=>d.id===ds.id);
+  body.innerHTML='';
+  ds.points.forEach((pt,pi)=>{
+    const row=document.createElement('div');row.className='pt-row-el';
+    const isSPSel=spMode&&ds.spSelectedPts&&ds.spSelectedPts.includes(pi);
+    row.innerHTML=`
+      <input class="pt-inp${isSPSel?' pt-selected-inp':''}" type="number" step="any"
+        value="${pt.x}" placeholder="0.0"
+        oninput="datasets[${di}].points[${pi}].x=this.value;schedRedraw()">
+      <input class="pt-inp${isSPSel?' pt-selected-inp':''}" type="number" step="any"
+        value="${pt.y}" placeholder="0.0"
+        oninput="datasets[${di}].points[${pi}].y=this.value;schedRedraw()">
+      <button class="pt-del-btn" onclick="removePt('${ds.id}',${pi})">×</button>`;
+    body.appendChild(row);
+  });
+}
+
+function addPt(dsId){
+  const ds=datasets.find(d=>d.id===dsId);
+  if(!ds)return;
+  ds.points.push({x:'',y:''});
+  renderSidebar();schedRedraw();
+  // focus last input
+  const body=document.getElementById('ptb-'+dsId);
+  if(body){const inputs=body.querySelectorAll('input');if(inputs.length)inputs[inputs.length-2].focus();}
+}
+
+function removePt(dsId,pi){
+  const ds=datasets.find(d=>d.id===dsId);
+  if(!ds)return;
+  spConns=spConns.filter(c=>!(c.dsId===dsId&&(c.fromIdx===pi||c.toIdx===pi)));
+  ds.spSelectedPts=(ds.spSelectedPts||[]).filter(i=>i!==pi).map(i=>i>pi?i-1:i);
+  ds.points.splice(pi,1);
+  renderSidebar();redraw();
+}
+
+function updateFooter(){
+  let pts=0;datasets.forEach(d=>pts+=d.points.filter(p=>p.x!==''&&p.y!=='').length);
+  document.getElementById('fc').textContent=`${datasets.length} dataset${datasets.length!==1?'s':''} · ${pts} points`;
+}
+
+// ════════════════════════════════════════════════════════════════
+// COLOR PICKER
+// ════════════════════════════════════════════════════════════════
+function openCP(dsId,btn){
+  const pop=document.getElementById('cpop');
+  pop.innerHTML='';
+  PAL.forEach(col=>{
+    const sw=document.createElement('div');sw.className='cswatch';sw.style.background=col;
+    sw.onclick=()=>{const ds=datasets.find(d=>d.id===dsId);if(ds)ds.color=col;pop.style.display='none';renderSidebar();redraw();};
+    pop.appendChild(sw);
+  });
+  const r=btn.getBoundingClientRect();
+  pop.style.display='flex';pop.style.left=r.left+'px';pop.style.top=(r.bottom+6)+'px';
+}
+document.addEventListener('click',e=>{
+  if(!e.target.classList.contains('ds-dot')&&!e.target.classList.contains('cswatch'))
+    document.getElementById('cpop').style.display='none';
+});
+
+// ════════════════════════════════════════════════════════════════
+// SELF-PLOT MODE
+// ════════════════════════════════════════════════════════════════
+function toggleSP(){
+  spMode=!spMode;spSel=null;
+  const btn=document.getElementById('sp-btn');
+  const banner=document.getElementById('sp-banner');
+  const gcw=document.getElementById('gcw');
+  const foot=document.getElementById('sp-foot');
+  const prog=document.getElementById('sp-prog');
+  const badge=document.getElementById('sp-badge');
+
+  if(spMode){
+    btn.classList.add('active');
+    btn.innerHTML=`<svg viewBox="0 0 16 16" fill="none" width="13" height="13"><path d="M3 13L8 5L13 9L5 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> ✓ Self Plotting`;
+    banner.classList.add('on');gcw.classList.add('sp-mode');
+    foot.classList.add('on');prog.classList.add('on');
+    badge.classList.add('on');badge.textContent='Click any point to start connecting';
+  } else {
+    btn.classList.remove('active');
+    btn.innerHTML=`<svg viewBox="0 0 16 16" fill="none" width="13" height="13"><circle cx="3" cy="13" r="1.8" fill="currentColor"/><circle cx="8" cy="5" r="1.8" fill="currentColor"/><circle cx="13" cy="9" r="1.8" fill="currentColor"/><circle cx="5" cy="2" r="1.8" fill="currentColor"/></svg> ✦ Self Plot`;
+    banner.classList.remove('on');gcw.classList.remove('sp-mode');
+    foot.classList.remove('on');prog.classList.remove('on');
+    badge.classList.remove('on');badge.textContent='';
+  }
+  schedRedraw();
+}
+
+function spClickPt(dsId,ptIdx){
+  if(!spMode)return;
+  const ds=datasets.find(d=>d.id===dsId);if(!ds)return;
+
+  if(!spSel){
+    // First click — select as anchor
+    spSel={dsId,ptIdx};
+    updateSPBadge();schedRedraw();
+    return;
+  }
+
+  // Same point → deselect
+  if(spSel.dsId===dsId&&spSel.ptIdx===ptIdx){
+    spSel=null;updateSPBadge();schedRedraw();return;
+  }
+
+  // Draw connection between spSel → this point
+  const dup=spConns.find(c=>
+    c.dsId===dsId&&
+    ((c.fromIdx===spSel.ptIdx&&c.toIdx===ptIdx)||(c.fromIdx===ptIdx&&c.toIdx===spSel.ptIdx)));
+  if(!dup){
+    spConns.push({dsId:spSel.dsId,fromIdx:spSel.ptIdx,toIdx:ptIdx});
+  }
+
+  // Chain: clicked point becomes new anchor
+  spSel={dsId,ptIdx};
+  updateSPBadge();
+
+  // Progress
+  const totalPossible=datasets.reduce((a,d)=>a+Math.max(0,d.points.filter(p=>p.x!==''&&p.y!=='').length-1),0);
+  if(totalPossible>0)
+    document.getElementById('sp-prog').style.transform=`scaleX(${Math.min(1,spConns.length/totalPossible)})`;
+
+  schedRedraw();
+}
+
+function updateSPBadge(){
+  const b=document.getElementById('sp-badge');
+  if(!spMode){b.classList.remove('on');return;}
+  if(spSel){
+    b.textContent='Point selected (purple) — click another to draw a line';
+  } else if(spConns.length>0){
+    b.textContent=`${spConns.length} line${spConns.length!==1?'s':''} drawn — keep clicking or hit Done`;
+  } else {
+    b.textContent='Click any point to start connecting';
+  }
+  b.classList.add('on');
+}
+
+function spUndo(){
+  if(spConns.length>0)spConns.pop();
+  spSel=null;updateSPBadge();schedRedraw();
+}
+
+function spClear(){
+  spConns=[];spSel=null;updateSPBadge();schedRedraw();
+}
+
+function spDone(){
+  spConns=[];spSel=null;
+  toggleSP();
+  renderSidebar();redraw();
+}
+
+// ════════════════════════════════════════════════════════════════
+// COORDINATE HELPERS
+// ════════════════════════════════════════════════════════════════
+const PAD={top:46,right:72,bottom:58,left:66};
+
+function gNum(id,def){return parseFloat(document.getElementById(id)?.value)||def}
+
+function makeTX(gW,xmax){return x=>PAD.left+(x/xmax)*gW*zf+px}
+function makeTY(gH,ymax){return y=>PAD.top+gH-(y/ymax)*gH*zf+py}
+// Y2: plotted on right axis — same vertical space but different scale
+function makeTY2(gH,y2max){return y=>PAD.top+gH-(y/y2max)*gH*zf+py}
+
+function smoothPath(pts){
+  if(pts.length<2)return'';
+  if(pts.length===2)return`M${pts[0].sx},${pts[0].sy} L${pts[1].sx},${pts[1].sy}`;
+  let d=`M${pts[0].sx.toFixed(1)},${pts[0].sy.toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+    const t=0.38;
+    const cp1x=p1.sx+(p2.sx-p0.sx)*t,cp1y=p1.sy+(p2.sy-p0.sy)*t;
+    const cp2x=p2.sx-(p3.sx-p1.sx)*t,cp2y=p2.sy-(p3.sy-p1.sy)*t;
+    d+=` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.sx.toFixed(1)},${p2.sy.toFixed(1)}`;
+  }
+  return d;
+}
+
+// ════════════════════════════════════════════════════════════════
+// REDRAW
+// ════════════════════════════════════════════════════════════════
+function schedRedraw(){
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(redraw);
+}
+
+function redraw(){
+  const svg=document.getElementById('gsvg');
+  const gcw=document.getElementById('gcw');
+  const W=gcw.clientWidth||600,H=gcw.clientHeight||480;
+  const gW=W-PAD.left-PAD.right,gH=H-PAD.top-PAD.bottom;
+
+  const xmax=gNum('g-xmax',CFG.xmax);
+  const ymax=gNum('g-ymax',CFG.ymax);
+  const xdiv=Math.max(2,Math.min(20,gNum('g-xdiv',CFG.xdiv)));
+  const ydiv=Math.max(2,Math.min(20,gNum('g-ydiv',CFG.ydiv)));
+  const y2max=gNum('g-y2max',CFG.y2max);
+  const y2div=Math.max(2,Math.min(20,gNum('g-y2div',CFG.y2div)));
+  const ltType=document.getElementById('sp-ltype')?.value||'straight';
+  const title=gNum('g-title',0)?'':document.getElementById('g-title')?.value||CFG.title||'My Graph';
+  const titleVal=document.getElementById('g-title')?.value||CFG.title||'My Graph';
+  document.getElementById('graph-title-show').textContent=titleVal;
+
+  const toSX=makeTX(gW,xmax);
+  const toSY=makeTY(gH,ymax);
+  const toSY2=makeTY2(gH,y2max);
+
+  // ── GRID (based on primary Y) ──
+  const sub=5;let grid='';
+  for(let i=0;i<=xdiv*sub;i++){
+    const v=(i/sub/xdiv)*xmax,sx=toSX(v);
+    if(sx<PAD.left-1||sx>W-PAD.right+1)continue;
+    const maj=i%sub===0;
+    grid+=`<line x1="${sx.toFixed(1)}" y1="${PAD.top}" x2="${sx.toFixed(1)}" y2="${PAD.top+gH}" stroke="${maj?'#BFDBFE':'#EFF6FF'}" stroke-width="${maj?.8:.4}"/>`;
+  }
+  for(let i=0;i<=ydiv*sub;i++){
+    const v=(i/sub/ydiv)*ymax,sy=toSY(v);
+    if(sy<PAD.top-1||sy>PAD.top+gH+1)continue;
+    const maj=i%sub===0;
+    grid+=`<line x1="${PAD.left}" y1="${sy.toFixed(1)}" x2="${W-PAD.right}" y2="${sy.toFixed(1)}" stroke="${maj?'#BFDBFE':'#EFF6FF'}" stroke-width="${maj?.8:.4}"/>`;
+  }
+
+  // ── X TICKS ──
+  let ticks='';
+  for(let i=0;i<=xdiv;i++){
+    const v=(i/xdiv)*xmax,sx=toSX(v);
+    if(sx<PAD.left-5||sx>W-PAD.right+5)continue;
+    const lbl=v%1===0?v:parseFloat(v.toFixed(2));
+    ticks+=`<text x="${sx.toFixed(1)}" y="${PAD.top+gH+16}" text-anchor="middle" font-family="DM Mono,monospace" font-size="9.5" fill="#8A97B8">${lbl}</text>`;
+    ticks+=`<line x1="${sx.toFixed(1)}" y1="${(PAD.top+gH).toFixed(1)}" x2="${sx.toFixed(1)}" y2="${(PAD.top+gH+5).toFixed(1)}" stroke="#CBD5E1" stroke-width=".8"/>`;
+  }
+
+  // ── Y TICKS (left) ──
+  for(let i=0;i<=ydiv;i++){
+    const v=(i/ydiv)*ymax,sy=toSY(v);
+    if(sy<PAD.top-5||sy>PAD.top+gH+5)continue;
+    const lbl=v%1===0?v:parseFloat(v.toFixed(2));
+    ticks+=`<text x="${PAD.left-8}" y="${sy.toFixed(1)}" text-anchor="end" dominant-baseline="central" font-family="DM Mono,monospace" font-size="9.5" fill="#2563EB">${lbl}</text>`;
+    ticks+=`<line x1="${(PAD.left-4).toFixed(1)}" y1="${sy.toFixed(1)}" x2="${PAD.left}" y2="${sy.toFixed(1)}" stroke="#2563EB" stroke-width=".8" opacity=".5"/>`;
+  }
+
+  // ── Y2 TICKS (right) ──
+  let y2ticks='';
+  if(CFG.useY2){
+    for(let i=0;i<=y2div;i++){
+      const v=(i/y2div)*y2max,sy=toSY2(v);
+      if(sy<PAD.top-5||sy>PAD.top+gH+5)continue;
+      const lbl=v%1===0?v:parseFloat(v.toFixed(2));
+      y2ticks+=`<text x="${W-PAD.right+8}" y="${sy.toFixed(1)}" dominant-baseline="central" font-family="DM Mono,monospace" font-size="9.5" fill="#7C3AED">${lbl}</text>`;
+      y2ticks+=`<line x1="${(W-PAD.right).toFixed(1)}" y1="${sy.toFixed(1)}" x2="${(W-PAD.right+4).toFixed(1)}" y2="${sy.toFixed(1)}" stroke="#7C3AED" stroke-width=".8" opacity=".5"/>`;
+    }
+  }
+
+  // ── AXIS LABELS ──
+  const lbls=`
+    <text x="${(PAD.left+gW/2).toFixed(1)}" y="${H-10}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" font-weight="500" fill="#2563EB">${esc(CFG.xlabel)}</text>
+    <text x="13" y="${(PAD.top+gH/2).toFixed(1)}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" font-weight="500" fill="#2563EB" transform="rotate(-90,13,${(PAD.top+gH/2).toFixed(1)})">${esc(CFG.ylabel)}</text>
+    ${CFG.useY2?`<text x="${W-14}" y="${(PAD.top+gH/2).toFixed(1)}" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="11" font-weight="500" fill="#7C3AED" transform="rotate(90,${W-14},${(PAD.top+gH/2).toFixed(1)})">${esc(CFG.y2label)}</text>`:''}
+    <text x="${(PAD.left+gW/2).toFixed(1)}" y="26" text-anchor="middle" font-family="Fraunces,serif" font-size="14" font-weight="500" fill="#0F1729">${esc(titleVal)}</text>`;
+
+  // ── DATASETS ──
+  let autoCurves='',spLines='',ptEls='';
+  let hasData=false;
+
+  datasets.forEach((ds,_di)=>{
+    if(!ds.visible)return;
+    const useY2=ds.onY2&&CFG.useY2;
+    const curYmax=useY2?y2max:ymax;
+    const toSYds=useY2?toSY2:toSY;
+
+    const vpts=ds.points
+      .filter(p=>p.x!==''&&p.y!=='')
+      .map((p,i)=>({x:parseFloat(p.x),y:parseFloat(p.y),idx:i}))
+      .filter(p=>!isNaN(p.x)&&!isNaN(p.y))
+      .map(p=>({...p,sx:toSX(p.x),sy:toSYds(p.y)}));
+
+    if(vpts.length<1)return;
+    hasData=true;
+
+    // ── AUTO mode: draw full line (all points connected sequentially) ──
+    if(!spMode&&vpts.length>=2){
+      const lt=document.getElementById('sp-ltype')?.value||'straight';
+      if(lt==='smooth'){
+        autoCurves+=`<path d="${smoothPath(vpts)}" fill="none" stroke="${ds.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`;
+      } else {
+        const d=vpts.map((p,i)=>i===0?`M${p.sx.toFixed(1)},${p.sy.toFixed(1)}`:`L${p.sx.toFixed(1)},${p.sy.toFixed(1)}`).join(' ');
+        autoCurves+=`<path d="${d}" fill="none" stroke="${ds.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>`;
+      }
+    }
+
+    // ── SELF-PLOT mode: only draw lines between explicitly connected pairs ──
+    if(spMode){
+      const myConns=spConns.filter(c=>c.dsId===ds.id);
+      myConns.forEach(conn=>{
+        const from=vpts[conn.fromIdx],to=vpts[conn.toIdx];
+        if(!from||!to)return;
+        if(ltType==='smooth'){
+          const mx=(from.sx+to.sx)/2,my=(from.sy+to.sy)/2-20;
+          spLines+=`<path d="M${from.sx.toFixed(1)},${from.sy.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${to.sx.toFixed(1)},${to.sy.toFixed(1)}" fill="none" stroke="${ds.color}" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`;
+        } else {
+          spLines+=`<line x1="${from.sx.toFixed(1)}" y1="${from.sy.toFixed(1)}" x2="${to.sx.toFixed(1)}" y2="${to.sy.toFixed(1)}" stroke="${ds.color}" stroke-width="2.4" stroke-linecap="round" opacity=".9"/>`;
+        }
+      });
+    }
+
+    // ── POINTS ──
+    vpts.forEach((p,pi)=>{
+      const xu=CFG.xunit?` ${CFG.xunit}`:'';
+      const yu=useY2?(CFG.y2unit?` ${CFG.y2unit}`:''): (CFG.yunit?` ${CFG.yunit}`:'');
+      const yLbl=useY2?`Y'`:'Y';
+      const tip=`${ds.name}: X=${p.x}${xu}, ${yLbl}=${p.y}${yu}`;
+      const isSel=spSel&&spSel.dsId===ds.id&&spSel.ptIdx===pi;
+      const isConn=spMode&&spConns.some(c=>c.dsId===ds.id&&(c.fromIdx===pi||c.toIdx===pi));
+
+      if(spMode){
+        // Pulsing ring around selected anchor
+        if(isSel){
+          ptEls+=`<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="11" fill="none" stroke="#7C3AED" stroke-width="1.5" opacity=".3" class="sp-pulse" style="pointer-events:none"/>`;
+        }
+        const r=isSel?9:isConn?7.5:6.5;
+        const stroke=isSel?'#7C3AED':isConn?'#059669':'white';
+        const sw=isSel?3:isConn?2.5:2;
+        // Unconnected, unselected points: slightly faded
+        const opacity=(!isSel&&!isConn)?'opacity:.6':'opacity:1';
+        ptEls+=`
+          <circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="${r}"
+            fill="${ds.color}" stroke="${stroke}" stroke-width="${sw}"
+            style="cursor:pointer;${opacity};transition:r .12s,stroke .12s"
+            onmouseenter="showTip(event,'${tip.replace(/'/g,"&#39;")}')"
+            onmouseleave="hideTip()"
+            onclick="spClickPt('${ds.id}',${pi})"/>`;
+        // Number label
+        ptEls+=`<text x="${p.sx.toFixed(1)}" y="${(p.sy-12).toFixed(1)}" text-anchor="middle"
+          font-family="DM Mono,monospace" font-size="9" fill="${isSel?'#7C3AED':isConn?'#059669':ds.color}"
+          font-weight="700" style="pointer-events:none;user-select:none">${pi+1}</text>`;
+      } else {
+        ptEls+=`<circle cx="${p.sx.toFixed(1)}" cy="${p.sy.toFixed(1)}" r="5.5"
+          fill="${ds.color}" stroke="white" stroke-width="2" style="cursor:crosshair"
+          onmouseenter="showTip(event,'${tip.replace(/'/g,"&#39;")}')"
+          onmouseleave="hideTip()"/>`;
+      }
+    });
+  });
+
+  document.getElementById('welcome').classList.toggle('gone',hasData);
+
+  // ── Y2 axis right border line ──
+  const y2axisLine=CFG.useY2
+    ?`<line x1="${W-PAD.right}" y1="${PAD.top}" x2="${W-PAD.right}" y2="${PAD.top+gH}" stroke="#7C3AED" stroke-width="1.2" opacity=".4"/>`
+    :'';
+
+  const ox=toSX(0),oy=toSY(0);
+  svg.innerHTML=`
+    <defs>
+      <clipPath id="gc"><rect x="${PAD.left}" y="${PAD.top}" width="${gW}" height="${gH}"/></clipPath>
+    </defs>
+    <rect x="${PAD.left}" y="${PAD.top}" width="${gW}" height="${gH}" fill="#FAFCFF" rx="2"/>
+    <g clip-path="url(#gc)">${grid}</g>
+    <g clip-path="url(#gc)">${autoCurves}</g>
+    <g clip-path="url(#gc)" id="sp-lines">${spLines}</g>
+    <g id="sp-preview"></g>
+    <g clip-path="url(#gc)">${ptEls}</g>
+    <rect x="${PAD.left}" y="${PAD.top}" width="${gW}" height="${gH}" fill="none" stroke="#94A3B8" stroke-width="1" rx="2"/>
+    ${y2axisLine}
+    ${ox>=PAD.left&&ox<=W-PAD.right?`<line x1="${ox.toFixed(1)}" y1="${PAD.top}" x2="${ox.toFixed(1)}" y2="${PAD.top+gH}" stroke="#475569" stroke-width="1.2"/>`:''}
+    ${oy>=PAD.top&&oy<=PAD.top+gH?`<line x1="${PAD.left}" y1="${oy.toFixed(1)}" x2="${W-PAD.right}" y2="${oy.toFixed(1)}" stroke="#475569" stroke-width="1.2"/>`:''}
+    ${ticks}${y2ticks}${lbls}`;
+
+  // Legend
+  const lb=document.getElementById('legend-box');
+  const active=datasets.filter(d=>d.visible&&d.points.some(p=>p.x!==''&&p.y!==''));
+  if(active.length>0){
+    lb.style.display='block';
+    lb.innerHTML=active.map(d=>`
+      <div class="leg-row">
+        <div class="leg-line" style="background:${d.color}"></div>
+        <span class="leg-name">${esc(d.name)}</span>
+        ${CFG.useY2?`<span class="leg-axis">${d.onY2?"Y'":"Y"}</span>`:''}
+      </div>`).join('');
+  } else lb.style.display='none';
+
+  updateFooter();
+}
+
+// ── RUBBER-BAND PREVIEW ──────────────────────────────────────
+document.getElementById('gsvg').addEventListener('mousemove',e=>{
+  if(!spMode||!spSel)return;
+  const svg=document.getElementById('gsvg');
+  const rect=svg.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  const gcw=document.getElementById('gcw');
+  const W=gcw.clientWidth,gW=W-PAD.left-PAD.right,gH=gcw.clientHeight-PAD.top-PAD.bottom;
+  const xmax=gNum('g-xmax',CFG.xmax),ymax=gNum('g-ymax',CFG.ymax),y2max=gNum('g-y2max',CFG.y2max);
+  const ds=datasets.find(d=>d.id===spSel.dsId);if(!ds)return;
+  const useY2=ds.onY2&&CFG.useY2;
+  const toSX=makeTX(gW,xmax);
+  const toSYds=useY2?makeTY2(gH,y2max):makeTY(gH,ymax);
+  const vpts=ds.points.filter(p=>p.x!==''&&p.y!=='').map(p=>({x:parseFloat(p.x),y:parseFloat(p.y)})).filter(p=>!isNaN(p.x)&&!isNaN(p.y));
+  const from=vpts[spSel.ptIdx];if(!from)return;
+  const fsx=toSX(from.x),fsy=toSYds(from.y);
+  const layer=document.getElementById('sp-preview');
+  if(layer)layer.innerHTML=`
+    <line x1="${fsx.toFixed(1)}" y1="${fsy.toFixed(1)}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}"
+      stroke="${ds.color}" stroke-width="1.8" stroke-dasharray="7 4" opacity=".45" stroke-linecap="round" style="pointer-events:none"/>
+    <circle cx="${fsx.toFixed(1)}" cy="${fsy.toFixed(1)}" r="12" fill="none"
+      stroke="${ds.color}" stroke-width="1.5" opacity=".25" style="pointer-events:none"/>`;
+});
+document.getElementById('gsvg').addEventListener('mouseleave',()=>{
+  const l=document.getElementById('sp-preview');if(l)l.innerHTML='';
+});
+
+// ── TOOLTIP ──────────────────────────────────────────────────
+const tt=document.getElementById('tooltip');
+function showTip(e,text){
+  const r=document.getElementById('gcw').getBoundingClientRect();
+  tt.textContent=text;tt.style.opacity='1';
+  tt.style.left=(e.clientX-r.left+12)+'px';
+  tt.style.top=(e.clientY-r.top-38)+'px';
+}
+function hideTip(){tt.style.opacity='0'}
+
+// ── PAN & ZOOM ───────────────────────────────────────────────
+let drag=false,dsx=0,dsy=0,dpx=0,dpy=0;
+const gcw=document.getElementById('gcw');
+gcw.addEventListener('mousedown',e=>{
+  if(spMode||e.target.tagName==='circle')return;
+  drag=true;dsx=e.clientX;dsy=e.clientY;dpx=px;dpy=py;gcw.style.cursor='grabbing';
+});
+window.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  px=dpx+(e.clientX-dsx);py=dpy+(e.clientY-dsy);schedRedraw();
+});
+window.addEventListener('mouseup',()=>{drag=false;gcw.style.cursor='default'});
+gcw.addEventListener('wheel',e=>{e.preventDefault();zf*=e.deltaY<0?1.1:0.91;schedRedraw();},{passive:false});
+gcw.addEventListener('mousemove',e=>{
+  const r=gcw.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  const W=gcw.clientWidth,H=gcw.clientHeight;
+  const gW=W-PAD.left-PAD.right,gH=H-PAD.top-PAD.bottom;
+  const xmax=gNum('g-xmax',CFG.xmax),ymax=gNum('g-ymax',CFG.ymax);
+  const x=((sx-PAD.left-px)/gW/zf)*xmax;
+  const y=((PAD.top+gH-sy+py)/gH/zf)*ymax;
+  if(sx>=PAD.left&&sx<=W-PAD.right&&sy>=PAD.top&&sy<=PAD.top+gH)
+    document.getElementById('coords').textContent=`x: ${x.toFixed(2)}  ·  y: ${y.toFixed(2)}`;
+});
+
+function zoomIn(){zf*=1.2;schedRedraw()}
+function zoomOut(){zf*=0.83;schedRedraw()}
+function zoomReset(){zf=1;px=0;py=0;schedRedraw()}
+
+// ── KEYBOARD ────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(spSel){spSel=null;updateSPBadge();schedRedraw();}
+    else if(spMode)toggleSP();
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'&&spMode){e.preventDefault();spUndo();}
+});
+
+// ── CLEAR & EXPORT ───────────────────────────────────────────
+function clearAll(){
+  if(!confirm('Clear all dataset points?'))return;
+  datasets=[];spConns=[];spSel=null;
+  if(spMode)toggleSP();
+  zf=1;px=0;py=0;
+  renderSidebar();redraw();
+}
+function exportSVG(){
+  const s=new XMLSerializer().serializeToString(document.getElementById('gsvg'));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));
+  a.download=(document.getElementById('g-title')?.value||CFG.title||'graph')+'.svg';a.click();
+}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ════════════════════════════════════════════════════════════════
+// INIT (no auto datasets — wait for dialog)
+// ════════════════════════════════════════════════════════════════
+window.addEventListener('resize',schedRedraw);
+setTimeout(redraw,100);
+</script>
+</body>
+</html>
